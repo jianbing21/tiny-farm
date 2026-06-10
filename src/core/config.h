@@ -1,0 +1,36 @@
+/*
+ * core/config.h - 全局配置常量
+ * 所有可调参数统一在此定义，禁止在业务代码中出现魔法数字。
+ */
+#ifndef CORE_CONFIG_H
+#define CORE_CONFIG_H
+
+/* ---- 窗口 ---- */
+#define GAME_TITLE    "TinyFarm"
+#define SCREEN_WIDTH  1280
+#define SCREEN_HEIGHT 720
+#define TARGET_FPS    60
+
+/* ---- 像素与瓦片（LPC 素材标准：32x32 瓦片）---- */
+#define TILE_SIZE    32   /* 瓦片尺寸（像素） */
+#define RENDER_SCALE 2.0f /* 像素画放大倍数 */
+
+/* ---- 地图 ---- */
+#define MAP_COLS 40
+#define MAP_ROWS 30
+
+/* ---- 玩家 ---- */
+#define PLAYER_MOVE_SPEED 140.0f /* 移动速度（世界像素/秒） */
+
+/* ---- LPC 角色精灵规格（walkcycle 图集：4行x9列）---- */
+#define LPC_FRAME_SIZE      64   /* 单帧尺寸 */
+#define LPC_IDLE_FRAME      0    /* 第0列为站立帧 */
+#define LPC_WALK_FIRST      1    /* 行走帧段：第1-8列 */
+#define LPC_WALK_FRAMES     8
+#define LPC_WALK_FPS        14.0f
+#define LPC_ROW_UP          0    /* 图集行号与朝向的对应 */
+#define LPC_ROW_LEFT        1
+#define LPC_ROW_DOWN        2
+#define LPC_ROW_RIGHT       3
+
+#endif /* CORE_CONFIG_H */
