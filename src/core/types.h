@@ -14,6 +14,7 @@ typedef enum TileType {
     TILE_GRASS = 0,
     TILE_DIRT,
     TILE_WATER,
+    TILE_BUILDING, /* 商店建筑地基，不可行走，视觉由 shop_draw_building 叠绘 */
     TILE_COUNT
 } TileType;
 
@@ -64,6 +65,15 @@ typedef enum CropType {
     CROP_CARROT = 0,
     CROP_TOMATO,
     CROP_CORN,
+    CROP_WHEAT,
+    CROP_PEA,
+    CROP_PEPPER,
+    CROP_WATERMELON,
+    CROP_GRAPE,
+    CROP_COFFEE,
+    CROP_STARFLOWER,
+    CROP_GOLDEN_WHEAT,
+    CROP_CACTUS,
     CROP_TYPE_COUNT
 } CropType;
 
@@ -104,12 +114,39 @@ typedef enum FishType {
     FISH_TYPE_COUNT
 } FishType;
 
-/* ---- 背包与经济（模块 D/E，由 inventory 模块操作）---- */
+/* ---- 物品类型（统一种子/作物/鱼，物品栏重构）----
+ * 关键不变量：ITEM_SEED_CARROT + CropType = 对应种子
+ *             ITEM_CROP_CARROT + CropType = 对应作物
+ *             ITEM_FISH_CRUCIAN + FishType = 对应鱼
+ * 新增作物须在 ITEM_SEED/CROP 两块各追加，且顺序与 CropType 一致。
+ */
+typedef enum ItemType {
+    ITEM_NONE = 0,
+    /* 种子（顺序必须与 CropType 严格对齐）*/
+    ITEM_SEED_CARROT, ITEM_SEED_TOMATO, ITEM_SEED_CORN,
+    ITEM_SEED_WHEAT, ITEM_SEED_PEA, ITEM_SEED_PEPPER,
+    ITEM_SEED_WATERMELON, ITEM_SEED_GRAPE, ITEM_SEED_COFFEE,
+    ITEM_SEED_STARFLOWER, ITEM_SEED_GOLDEN_WHEAT, ITEM_SEED_CACTUS,
+    /* 作物（顺序必须与 CropType 严格对齐）*/
+    ITEM_CROP_CARROT, ITEM_CROP_TOMATO, ITEM_CROP_CORN,
+    ITEM_CROP_WHEAT, ITEM_CROP_PEA, ITEM_CROP_PEPPER,
+    ITEM_CROP_WATERMELON, ITEM_CROP_GRAPE, ITEM_CROP_COFFEE,
+    ITEM_CROP_STARFLOWER, ITEM_CROP_GOLDEN_WHEAT, ITEM_CROP_CACTUS,
+    /* 鱼（ITEM_FISH_CRUCIAN + FishType = 对应鱼）*/
+    ITEM_FISH_CRUCIAN, ITEM_FISH_CARP, ITEM_FISH_BASS, ITEM_FISH_BOOT,
+    ITEM_TYPE_COUNT
+} ItemType;
+
+typedef struct Item {
+    ItemType type;
+    int      count;
+} Item;
+
+/* ---- 背包（8 格热键栏 + 金币）---- */
 typedef struct Inventory {
-    int crops[CROP_TYPE_COUNT]; /* 各作物持有数量 */
-    int seeds[CROP_TYPE_COUNT]; /* 各种子持有数量（播种消耗，B 键购买） */
-    int fish[FISH_TYPE_COUNT];  /* 各鱼类持有数量（模块 E）*/
-    int coins;
+    Item slots[INV_SLOTS]; /* 玩家自由安排格子内容 */
+    int  active_slot;
+    int  coins;
 } Inventory;
 
 #endif /* CORE_TYPES_H */

@@ -45,6 +45,19 @@
 #define LPC_ROW_DOWN        2
 #define LPC_ROW_RIGHT       3
 
+/* ---- 物品栏 ---- */
+#define INV_SLOTS     8   /* 热键栏格数（星露谷风格，玩家自由安排）*/
+
+/* ---- 商店小屋（建筑左上角格：行 9 列 5，宽 4 高 2）---- */
+#define SHOP_BLDG_COL 5
+#define SHOP_BLDG_ROW 9
+#define SHOP_BLDG_W   4
+#define SHOP_BLDG_H   2
+
+/* ---- 农田 ---- */
+/* 锄地后无作物状态下，超过此天数土地自动恢复未开垦 */
+#define SOIL_DRY_REVERT_DAYS 3
+
 /* ---- 钓鱼（模块 E）---- */
 #define FISHING_WAIT_MIN    2.0f  /* 等待咬钩最短秒数 */
 #define FISHING_WAIT_MAX    5.0f  /* 等待咬钩最长秒数 */

@@ -3,6 +3,7 @@
 #include "asset/asset.h"
 #include "farm/crop.h"
 #include "inventory/inventory.h"
+#include "item/item.h"
 #include "map/map.h"
 
 /* 湿润耕地的色调（在干耕地纹理上叠加深色模拟） */
@@ -21,18 +22,28 @@ void farm_init(FarmField *field)
     }
 }
 
-/* 单格过一天：湿润且未成熟才生长；进阶后回干，当天剩余天数不再生长 */
+/* 单格过一天。
+ * growth 字段两用：有作物=当前阶段已累计天数，无作物=干旱天数。
+ * 无作物的锄地在 SOIL_DRY_REVERT_DAYS 天后恢复未开垦。
+ */
 static void tile_pass_day(FarmTile *tile)
 {
-    if (!tile->has_crop || tile->soil != SOIL_WATERED ||
-        tile->stage >= CROP_STAGES - 1) {
+    if (tile->has_crop) {
+        if (tile->soil != SOIL_WATERED || tile->stage >= CROP_STAGES - 1) return;
+        tile->growth += 1;
+        if (tile->growth >= crop_get_def((CropType)tile->crop_type)->stage_days) {
+            tile->stage += 1;
+            tile->growth = 0;
+            tile->soil   = SOIL_PLOWED;
+        }
         return;
     }
-    tile->growth += 1;
-    if (tile->growth >= crop_get_def((CropType)tile->crop_type)->stage_days) {
-        tile->stage += 1;
-        tile->growth = 0;
-        tile->soil   = SOIL_PLOWED; /* 进入新阶段，需再次浇水 */
+    if (tile->soil == SOIL_PLOWED) {
+        tile->growth += 1;
+        if (tile->growth >= SOIL_DRY_REVERT_DAYS) {
+            tile->soil   = SOIL_NONE;
+            tile->growth = 0;
+        }
     }
 }
 
@@ -47,20 +58,22 @@ void farm_on_day_passed(FarmField *field, int days)
     }
 }
 
-/* 各操作职责单一，便于后续接入音效/动画/工具消耗 */
-
 static void try_plow(FarmTile *tile)
 {
-    tile->soil = SOIL_PLOWED;
+    tile->soil   = SOIL_PLOWED;
+    tile->growth = 0; /* 重置干旱计数 */
 }
 
-static void try_plant(FarmTile *tile, Inventory *inv, CropType seed)
+static void try_plant(FarmTile *tile, Inventory *inv)
 {
-    if (!inventory_remove_seed(inv, seed, 1)) {
-        return; /* 没有该种子，按 B 购买 */
-    }
+    const Item *active = inventory_get_active(inv);
+    if (!item_is_seed(active->type)) return;
+
+    CropType crop = item_seed_to_crop(active->type);
+    if (!inventory_remove_item(inv, active->type, 1)) return;
+
     tile->has_crop  = 1;
-    tile->crop_type = (unsigned char)seed;
+    tile->crop_type = (unsigned char)crop;
     tile->stage     = 0;
     tile->growth    = 0;
 }
@@ -72,35 +85,33 @@ static void try_water(FarmTile *tile)
 
 static void try_harvest(FarmTile *tile, Inventory *inv)
 {
-    inventory_add_crop(inv, (CropType)tile->crop_type, 1);
+    inventory_add_item(inv, item_from_crop((CropType)tile->crop_type), 1);
     tile->has_crop = 0;
-    tile->soil     = SOIL_PLOWED; /* 收获后保留耕地，可直接再播种 */
+    tile->soil     = SOIL_PLOWED;
+    tile->growth   = 0; /* 收割后重置干旱计数 */
 }
 
 void farm_interact(FarmField *field, const TileMap *map, Inventory *inv,
-                   Vector2 target_world, CropType seed)
+                   Vector2 target_world)
 {
     int c = (int)(target_world.x / TILE_SIZE);
     int r = (int)(target_world.y / TILE_SIZE);
 
-    if (c < 0 || c >= MAP_COLS || r < 0 || r >= MAP_ROWS) {
-        return;
-    }
+    if (c < 0 || c >= MAP_COLS || r < 0 || r >= MAP_ROWS) return;
+
     FarmTile *tile = &field->tiles[r][c];
 
-    /* 上下文自动判断：按目标格当前状态决定操作 */
     if (tile->soil == SOIL_NONE) {
         if (map_is_walkable(map, target_world)) {
-            try_plow(tile); /* 仅可通行地形（非水域）允许开垦 */
+            try_plow(tile);
         }
     } else if (!tile->has_crop) {
-        try_plant(tile, inv, seed);
+        try_plant(tile, inv);
     } else if (tile->stage >= CROP_STAGES - 1) {
         try_harvest(tile, inv);
     } else if (tile->soil == SOIL_PLOWED) {
         try_water(tile);
     }
-    /* 已浇水且未成熟：无操作，等待生长 */
 }
 
 static void draw_soil(const FarmTile *tile, int c, int r)
@@ -117,7 +128,6 @@ static void draw_soil(const FarmTile *tile, int c, int r)
 
 void farm_draw(const FarmField *field)
 {
-    /* 先画全部土壤，再画作物，避免相邻高杆作物被土壤覆盖 */
     for (int r = 0; r < MAP_ROWS; ++r) {
         for (int c = 0; c < MAP_COLS; ++c) {
             if (field->tiles[r][c].soil != SOIL_NONE) {

@@ -5,6 +5,7 @@
 #include "raylib.h"
 #include "core/config.h"
 #include "inventory/inventory.h"
+#include "item/item.h"
 
 /* ---- 鱼类定义表 ---- */
 static const FishDef s_fish_defs[FISH_TYPE_COUNT] = {
@@ -95,7 +96,7 @@ const char *fishing_update(FishingContext *ctx, bool action_pressed,
         if (ctx->timer >= FISHING_REEL_TIME) {
             FishType f = ctx->pending_fish;
             ctx->phase = FISH_PHASE_IDLE;
-            inventory_add_fish(inv, f, 1);
+            inventory_add_item(inv, item_from_fish(f), 1);
             if (fish_get_def(f)->sell_price > 0) {
                 return TextFormat("Caught a %s! (+1)", fish_get_def(f)->name);
             } else {

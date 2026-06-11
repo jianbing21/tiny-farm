@@ -12,9 +12,15 @@
 void    input_update(void);         /* 每帧调用一次，采集输入状态 */
 Vector2 input_get_move_axis(void);  /* 移动向量，已归一化，分量 -1..1 */
 bool    input_action_pressed(void); /* 动作键：上下文农耕操作 */
-int     input_get_seed_selection(void); /* 数字键选择种子：返回槽位 0..8，未按返回 -1 */
+/* 数字键 1-8 切换物品栏槽位：返回 0..INV_SLOTS-1，未按返回 -1 */
+int     input_get_slot_selection(void);
 bool    input_sleep_pressed(void);  /* 睡觉键（K）：跳到次日 */
-bool    input_buy_pressed(void);    /* 买种键（B）：购买当前选中种子 x1 */
-bool    input_should_quit(void);    /* 是否请求退出游戏 */
+
+/* 菜单导航（商店 UI 使用）*/
+bool    input_menu_up(void);        /* W / ↑ */
+bool    input_menu_down(void);      /* S / ↓ */
+
+/* ESC 由 game.c 根据上下文处理，此处仅暴露窗口关闭信号 */
+bool    input_should_quit(void);    /* WindowShouldClose() */
 
 #endif /* INPUT_INPUT_H */

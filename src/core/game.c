@@ -19,43 +19,41 @@
 #include "inventory/inventory.h"
 #include "shop/shop.h"
 #include "ui/ui.h"
+#include "entity/pet.h"
 
-/* 全局游戏状态：仅 game 模块可直接访问，其他模块经接口传参 */
 typedef struct GameState {
-    TileMap         map;
-    FarmField       farm;
-    Player          player;
-    GameTime        time;
-    Inventory       inventory;
-    CropType        current_seed;
-    FishingContext  fishing;
-    bool            in_title;
+    TileMap        map;
+    FarmField      farm;
+    Player         player;
+    GameTime       time;
+    Inventory      inventory;
+    FishingContext fishing;
+    ShopContext    shop;
+    Pet            pet;
+    bool           in_title;
+    bool           quit_requested;
 } GameState;
 
 static GameState s_game;
 
-/* 将当前游戏状态写入存档 */
 static void do_save(void)
 {
     SaveData d;
     d.version       = SAVE_VERSION;
     d.time          = s_game.time;
     d.inventory     = s_game.inventory;
-    d.current_seed  = s_game.current_seed;
     d.farm          = s_game.farm;
     d.player_pos    = s_game.player.pos;
     d.player_facing = s_game.player.facing;
     save_write(&d);
 }
 
-/* 从 SaveData 还原游戏状态（地图重新生成，钓鱼重置） */
 static void apply_save(const SaveData *d)
 {
-    s_game.time         = d->time;
-    s_game.inventory    = d->inventory;
-    s_game.current_seed = d->current_seed;
-    s_game.farm         = d->farm;
-    s_game.player.pos   = d->player_pos;
+    s_game.time      = d->time;
+    s_game.inventory = d->inventory;
+    s_game.farm      = d->farm;
+    s_game.player.pos    = d->player_pos;
     s_game.player.facing = d->player_facing;
 }
 
@@ -70,50 +68,34 @@ void game_init(void)
     gametime_init(&s_game.time);
     inventory_init(&s_game.inventory);
     fishing_init(&s_game.fishing);
-    s_game.current_seed = CROP_CARROT;
-    s_game.in_title     = true;
+    shop_ctx_init(&s_game.shop);
+    pet_init(&s_game.pet, s_game.player.pos);
+    s_game.in_title       = true;
+    s_game.quit_requested = false;
 
     title_init(save_exists());
 }
 
-/* 出售与购买的结果经 ui_show_message 反馈给玩家 */
 static void handle_sell(void)
 {
     int  gained = shop_sell_all(&s_game.inventory);
     char text[48];
-
     if (gained > 0) {
-        snprintf(text, sizeof(text), "Sold all! +%d coins", gained);
+        snprintf(text, sizeof(text), "Sold all! +%dg", gained);
     } else {
         snprintf(text, sizeof(text), "Nothing to sell");
     }
     ui_show_message(text);
 }
 
-static void handle_buy_seed(void)
-{
-    const CropDef *def = crop_get_def(s_game.current_seed);
-    char text[48];
-
-    if (shop_buy_seed(&s_game.inventory, s_game.current_seed)) {
-        snprintf(text, sizeof(text), "Bought %s seed (-%d coins)",
-                 def->name, def->seed_price);
-    } else {
-        snprintf(text, sizeof(text), "Not enough coins (%s seed: %d)",
-                 def->name, def->seed_price);
-    }
-    ui_show_message(text);
-}
-
 static void game_update(float dt)
 {
+    /* ---- 标题画面 ---- */
     if (s_game.in_title) {
         TitleChoice choice = title_update(dt);
         if (choice == TITLE_CONTINUE) {
             SaveData d;
-            if (save_read(&d)) {
-                apply_save(&d);
-            }
+            if (save_read(&d)) apply_save(&d);
             s_game.in_title = false;
         } else if (choice == TITLE_NEW_GAME) {
             s_game.in_title = false;
@@ -121,22 +103,42 @@ static void game_update(float dt)
         return;
     }
 
+    /* ---- ESC 上下文处理 ---- */
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        if (shop_ctx_is_open(&s_game.shop)) {
+            shop_ctx_close(&s_game.shop);
+        } else {
+            s_game.quit_requested = true;
+        }
+        return;
+    }
+
+    /* ---- 商店 UI 打开时：仅处理商店输入，不走其他逻辑 ---- */
+    if (shop_ctx_is_open(&s_game.shop)) {
+        const char *msg = shop_ctx_update(&s_game.shop, &s_game.inventory);
+        if (msg) ui_show_message(msg);
+        ui_update(dt);
+        return;
+    }
+
+    /* ---- 正常游戏逻辑 ---- */
     input_update();
     player_update(&s_game.player, &s_game.map, dt);
+    pet_update(&s_game.pet, s_game.player.pos, dt);
     camera_follow(s_game.player.pos, dt);
 
-    int seed = input_get_seed_selection();
-    if (seed >= 0 && seed < CROP_TYPE_COUNT) {
-        s_game.current_seed = (CropType)seed;
+    /* 热键栏切槽 */
+    int slot = input_get_slot_selection();
+    if (slot >= 0) {
+        inventory_set_active(&s_game.inventory, slot);
     }
+
     bool action = input_action_pressed();
 
     if (fishing_is_active(&s_game.fishing)) {
         const char *msg = fishing_update(&s_game.fishing, action,
                                          dt, &s_game.inventory);
-        if (msg) {
-            ui_show_message(msg);
-        }
+        if (msg) ui_show_message(msg);
     } else if (action) {
         Vector2 target = player_get_target_point(&s_game.player);
         int tc = (int)(target.x / TILE_SIZE);
@@ -147,13 +149,14 @@ static void game_update(float dt)
             ui_show_message("Fishing...");
         } else if (shop_is_bin_at(target)) {
             handle_sell();
+        } else if (pet_is_at(&s_game.pet, target)) {
+            ui_show_message(pet_interact());
+        } else if (shop_is_building_at(target)) {
+            shop_ctx_open(&s_game.shop);
         } else {
-            farm_interact(&s_game.farm, &s_game.map, &s_game.inventory,
-                          target, s_game.current_seed);
+            farm_interact(&s_game.farm, &s_game.map,
+                          &s_game.inventory, target);
         }
-    }
-    if (input_buy_pressed()) {
-        handle_buy_seed();
     }
 
     int days = gametime_update(&s_game.time, dt);
@@ -192,20 +195,26 @@ static void game_draw(void)
     renderer_begin_world();
     map_draw(&s_game.map);
     farm_draw(&s_game.farm);
+    shop_draw_building();
     shop_draw_bin();
     draw_target_highlight();
+    pet_draw(&s_game.pet);
     player_draw(&s_game.player);
     renderer_end_world();
 
     fishing_draw(&s_game.fishing);
-    ui_draw(&s_game.time, &s_game.inventory, s_game.current_seed);
+    ui_draw(&s_game.time, &s_game.inventory);
+
+    if (shop_ctx_is_open(&s_game.shop)) {
+        shop_ctx_draw(&s_game.shop, &s_game.inventory);
+    }
 
     renderer_end_frame();
 }
 
 void game_run(void)
 {
-    while (!input_should_quit()) {
+    while (!input_should_quit() && !s_game.quit_requested) {
         game_update(GetFrameTime());
         game_draw();
     }

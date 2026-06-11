@@ -1,20 +1,21 @@
 #include "map/map.h"
 #include "asset/asset.h"
+#include "core/config.h"
 
 /*
  * LPC 地形图集为 3x6 网格（96x192）：
  * 上部 3x2 为孤岛小块，中部 3x3 为大块地形（中心格为纯色填充瓦片）。
  * 此处统一取中心格 (col=1, row=3) 作为平铺瓦片。
- * 接入 autotile 边缘过渡后此表将扩展为 47 格映射。
  */
 #define LPC_FILL_COL 1
 #define LPC_FILL_ROW 3
 
-/* TileType -> 图集纹理的映射表，新增地形时同步更新 */
+/* TileType -> 图集纹理的映射表；TILE_BUILDING 复用草地纹理，视觉由 shop 叠绘 */
 static const AssetId s_tile_asset[TILE_COUNT] = {
-    [TILE_GRASS] = ASSET_ID_TILE_GRASS,
-    [TILE_DIRT]  = ASSET_ID_TILE_DIRT,
-    [TILE_WATER] = ASSET_ID_TILE_WATER,
+    [TILE_GRASS]    = ASSET_ID_TILE_GRASS,
+    [TILE_DIRT]     = ASSET_ID_TILE_DIRT,
+    [TILE_WATER]    = ASSET_ID_TILE_WATER,
+    [TILE_BUILDING] = ASSET_ID_TILE_GRASS,
 };
 
 static void fill_rect(TileMap *map, int r0, int c0, int r1, int c1, TileType type)
@@ -33,9 +34,15 @@ void map_init(TileMap *map)
 
     fill_rect(map, 0, 0, map->rows, map->cols, TILE_GRASS);
 
-    /* 临时测试地形：一块耕地 + 一汪池塘（后续由地图数据文件驱动） */
+    /* 耕地区域 + 池塘 */
     fill_rect(map, 10, 12, 16, 22, TILE_DIRT);
     fill_rect(map, 20, 28, 25, 36, TILE_WATER);
+
+    /* 商店建筑地基（不可行走，由 shop_draw_building 绘制外观）*/
+    fill_rect(map,
+              SHOP_BLDG_ROW, SHOP_BLDG_COL,
+              SHOP_BLDG_ROW + SHOP_BLDG_H, SHOP_BLDG_COL + SHOP_BLDG_W,
+              TILE_BUILDING);
 }
 
 void map_draw(const TileMap *map)
@@ -69,7 +76,8 @@ bool map_is_walkable(const TileMap *map, Vector2 world_pos)
     int r = (int)(world_pos.y / TILE_SIZE);
 
     if (c < 0 || c >= map->cols || r < 0 || r >= map->rows) {
-        return false; /* 地图边界外不可通行 */
+        return false;
     }
-    return map->tiles[r][c] != TILE_WATER;
+    TileType t = (TileType)map->tiles[r][c];
+    return t != TILE_WATER && t != TILE_BUILDING;
 }
