@@ -76,3 +76,17 @@ void player_draw(const Player *player)
 {
     sprite_anim_draw(&player->anim, player->pos);
 }
+
+Vector2 player_get_target_point(const Player *player)
+{
+    static const Vector2 s_dir_offset[DIR_COUNT] = {
+        [DIR_DOWN]  = {  0.0f,  1.0f },
+        [DIR_UP]    = {  0.0f, -1.0f },
+        [DIR_LEFT]  = { -1.0f,  0.0f },
+        [DIR_RIGHT] = {  1.0f,  0.0f },
+    };
+    Vector2 off = s_dir_offset[player->facing];
+
+    return (Vector2){ player->pos.x + off.x * TILE_SIZE,
+                      player->pos.y + off.y * TILE_SIZE };
+}

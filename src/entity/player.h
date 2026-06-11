@@ -11,4 +11,7 @@ void player_init(Player *player);
 void player_update(Player *player, const TileMap *map, float dt);
 void player_draw(const Player *player);
 
+/* 玩家面向方向前方一格的世界坐标点（用于农耕等交互的目标格判定） */
+Vector2 player_get_target_point(const Player *player);
+
 #endif /* ENTITY_PLAYER_H */

@@ -53,4 +53,32 @@ typedef struct Player {
     SpriteAnim anim;
 } Player;
 
+/* ---- 农田 ---- */
+typedef enum SoilState {
+    SOIL_NONE = 0,   /* 未开垦 */
+    SOIL_PLOWED,     /* 已锄地（干） */
+    SOIL_WATERED     /* 已浇水（湿润，作物生长中） */
+} SoilState;
+
+typedef enum CropType {
+    CROP_CARROT = 0,
+    CROP_TOMATO,
+    CROP_CORN,
+    CROP_TYPE_COUNT
+} CropType;
+
+#define CROP_STAGES 4 /* 生长阶段数：3 个生长期 + 第 4 阶段成熟 */
+
+typedef struct FarmTile {
+    unsigned char soil;      /* SoilState */
+    unsigned char has_crop;  /* 0/1 */
+    unsigned char crop_type; /* CropType */
+    unsigned char stage;     /* 0..CROP_STAGES-1，最后一阶段为成熟 */
+    float         growth;    /* 当前阶段已累计的生长时间（秒） */
+} FarmTile;
+
+typedef struct FarmField {
+    FarmTile tiles[MAP_ROWS][MAP_COLS];
+} FarmField;
+
 #endif /* CORE_TYPES_H */

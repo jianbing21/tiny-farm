@@ -28,6 +28,16 @@ bool input_action_pressed(void)
     return IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_J);
 }
 
+int input_get_seed_selection(void)
+{
+    for (int i = 0; i < 9; ++i) {
+        if (IsKeyPressed(KEY_ONE + i)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 bool input_should_quit(void)
 {
     return WindowShouldClose() || IsKeyPressed(KEY_ESCAPE);

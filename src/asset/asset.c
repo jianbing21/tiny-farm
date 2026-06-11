@@ -6,7 +6,9 @@ static const char *const s_texture_paths[ASSET_ID_COUNT] = {
     [ASSET_ID_TILE_GRASS]  = ASSET_TILE_GRASS,
     [ASSET_ID_TILE_DIRT]   = ASSET_TILE_DIRT,
     [ASSET_ID_TILE_WATER]  = ASSET_TILE_WATER,
+    [ASSET_ID_TILE_PLOWED] = ASSET_TILE_PLOWED,
     [ASSET_ID_PLAYER_WALK] = ASSET_PLAYER_WALK,
+    [ASSET_ID_CROPS]       = ASSET_CROPS,
 };
 
 static Texture2D s_textures[ASSET_ID_COUNT];
