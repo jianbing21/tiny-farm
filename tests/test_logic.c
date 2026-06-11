@@ -11,6 +11,7 @@
 #include "gametime/gametime.h"
 #include "inventory/inventory.h"
 #include "map/map.h"
+#include "shop/shop.h"
 
 static int s_failed;
 
@@ -95,6 +96,7 @@ static void test_farm_cycle(void)
     CHECK(inventory_get_crop(&inv, CROP_CARROT) == 1);
 
     printf("[farm cycle: corn multi-day]\n");
+    inventory_add_seed(&inv, CROP_CORN, 1);
     farm_interact(&field, &map, &inv, target, CROP_CORN); /* 播种玉米 */
     farm_interact(&field, &map, &inv, target, CROP_CORN); /* 浇水 */
     farm_on_day_passed(&field, 2); /* 玉米每阶段 3 天：2 天不够 */
@@ -106,6 +108,45 @@ static void test_farm_cycle(void)
     Vector2 water_target = tile_center(30, 22); /* 测试地图水域 */
     farm_interact(&field, &map, &inv, water_target, CROP_CARROT);
     CHECK(field.tiles[22][30].soil == SOIL_NONE);
+
+    printf("[farm: plant requires seed]\n");
+    Vector2 t2 = tile_center(6, 5);
+    farm_interact(&field, &map, &inv, t2, CROP_TOMATO); /* 锄地 */
+    farm_interact(&field, &map, &inv, t2, CROP_TOMATO); /* 无番茄种子，播种失败 */
+    CHECK(!field.tiles[5][6].has_crop);
+    inventory_add_seed(&inv, CROP_TOMATO, 1);
+    farm_interact(&field, &map, &inv, t2, CROP_TOMATO); /* 有种子，播种成功 */
+    CHECK(field.tiles[5][6].has_crop);
+    CHECK(inventory_get_seed(&inv, CROP_TOMATO) == 0); /* 播种消耗种子 */
+}
+
+static void test_shop(void)
+{
+    Inventory inv;
+
+    printf("[shop]\n");
+    inventory_init(&inv);
+    CHECK(inventory_get_seed(&inv, CROP_CARROT) == PLAYER_START_CARROT_SEEDS);
+
+    CHECK(shop_buy_seed(&inv, CROP_CORN) == true);
+    CHECK(inventory_get_seed(&inv, CROP_CORN) == 1);
+    CHECK(inv.coins ==
+          PLAYER_START_COINS - crop_get_def(CROP_CORN)->seed_price);
+
+    inv.coins = 0;
+    CHECK(shop_buy_seed(&inv, CROP_CARROT) == false); /* 金币不足拒绝 */
+
+    CHECK(shop_is_bin_at(tile_center(SHIPPING_BIN_COL, SHIPPING_BIN_ROW)));
+    CHECK(!shop_is_bin_at(tile_center(0, 0)));
+
+    inventory_add_crop(&inv, CROP_CARROT, 2);
+    inventory_add_crop(&inv, CROP_CORN, 1);
+    int gained = shop_sell_all(&inv);
+    CHECK(gained == 2 * crop_get_def(CROP_CARROT)->sell_price +
+                    crop_get_def(CROP_CORN)->sell_price);
+    CHECK(inv.coins == gained);
+    CHECK(inventory_get_crop(&inv, CROP_CARROT) == 0);
+    CHECK(shop_sell_all(&inv) == 0); /* 空背包卖出得 0 */
 }
 
 static void test_inventory(void)
@@ -140,6 +181,7 @@ int main(void)
     test_gametime();
     test_farm_cycle();
     test_inventory();
+    test_shop();
 
     printf(s_failed ? "\nRESULT: FAILED\n" : "\nRESULT: ALL PASSED\n");
     return s_failed;

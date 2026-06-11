@@ -13,6 +13,7 @@
 #define ASSET_TILE_DIRT    ASSET_ROOT "tiles/dirt.png"
 #define ASSET_TILE_WATER   ASSET_ROOT "tiles/water.png"
 #define ASSET_TILE_PLOWED  ASSET_ROOT "tiles/plowed_soil.png"
+#define ASSET_TILE_CHEST   ASSET_ROOT "tiles/chest.png" /* 2x3 格，左上为关盖箱 */
 
 /* ---- 角色精灵 ---- */
 #define ASSET_PLAYER_WALK  ASSET_ROOT "sprites/player_walk.png"

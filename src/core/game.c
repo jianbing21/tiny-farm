@@ -1,5 +1,7 @@
 #include "core/game.h"
 
+#include <stdio.h>
+
 #include "raylib.h"
 #include "core/types.h"
 #include "asset/asset.h"
@@ -9,8 +11,10 @@
 #include "map/map.h"
 #include "entity/player.h"
 #include "farm/farm.h"
+#include "farm/crop.h"
 #include "gametime/gametime.h"
 #include "inventory/inventory.h"
+#include "shop/shop.h"
 #include "ui/ui.h"
 
 /* 全局游戏状态：仅 game 模块可直接访问，其他模块经接口传参 */
@@ -38,6 +42,35 @@ void game_init(void)
     s_game.current_seed = CROP_CARROT;
 }
 
+/* 出售与购买的结果经 ui_show_message 反馈给玩家 */
+static void handle_sell(void)
+{
+    int gained = shop_sell_all(&s_game.inventory);
+    char text[48];
+
+    if (gained > 0) {
+        snprintf(text, sizeof(text), "Sold all crops! +%d coins", gained);
+    } else {
+        snprintf(text, sizeof(text), "Nothing to sell");
+    }
+    ui_show_message(text);
+}
+
+static void handle_buy_seed(void)
+{
+    const CropDef *def = crop_get_def(s_game.current_seed);
+    char text[48];
+
+    if (shop_buy_seed(&s_game.inventory, s_game.current_seed)) {
+        snprintf(text, sizeof(text), "Bought %s seed (-%d coins)",
+                 def->name, def->seed_price);
+    } else {
+        snprintf(text, sizeof(text), "Not enough coins (%s seed: %d)",
+                 def->name, def->seed_price);
+    }
+    ui_show_message(text);
+}
+
 static void game_update(float dt)
 {
     input_update();
@@ -49,9 +82,17 @@ static void game_update(float dt)
         s_game.current_seed = (CropType)seed;
     }
     if (input_action_pressed()) {
-        farm_interact(&s_game.farm, &s_game.map, &s_game.inventory,
-                      player_get_target_point(&s_game.player),
-                      s_game.current_seed);
+        Vector2 target = player_get_target_point(&s_game.player);
+
+        if (shop_is_bin_at(target)) {
+            handle_sell();
+        } else {
+            farm_interact(&s_game.farm, &s_game.map, &s_game.inventory,
+                          target, s_game.current_seed);
+        }
+    }
+    if (input_buy_pressed()) {
+        handle_buy_seed();
     }
 
     int days = gametime_update(&s_game.time, dt);
@@ -62,6 +103,7 @@ static void game_update(float dt)
     if (days > 0) {
         farm_on_day_passed(&s_game.farm, days);
     }
+    ui_update(dt);
 }
 
 static void draw_target_highlight(void)
@@ -81,6 +123,7 @@ static void game_draw(void)
     renderer_begin_world();
     map_draw(&s_game.map);
     farm_draw(&s_game.farm);
+    shop_draw_bin();
     draw_target_highlight();
     player_draw(&s_game.player);
     renderer_end_world();

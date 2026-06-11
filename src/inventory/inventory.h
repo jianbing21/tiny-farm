@@ -17,6 +17,11 @@ void inventory_add_crop(Inventory *inv, CropType type, int count);
 bool inventory_remove_crop(Inventory *inv, CropType type, int count);
 int  inventory_get_crop(const Inventory *inv, CropType type);
 
+void inventory_add_seed(Inventory *inv, CropType type, int count);
+/* 数量不足时不扣除并返回 false（播种时调用） */
+bool inventory_remove_seed(Inventory *inv, CropType type, int count);
+int  inventory_get_seed(const Inventory *inv, CropType type);
+
 void inventory_add_coins(Inventory *inv, int amount);
 /* 金币不足时不扣除并返回 false（买种子用） */
 bool inventory_spend_coins(Inventory *inv, int amount);

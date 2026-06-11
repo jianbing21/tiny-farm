@@ -98,6 +98,7 @@ typedef struct GameTime {
 /* ---- 背包与经济（模块 D，由 inventory 模块操作）---- */
 typedef struct Inventory {
     int crops[CROP_TYPE_COUNT]; /* 各作物持有数量 */
+    int seeds[CROP_TYPE_COUNT]; /* 各种子持有数量（播种消耗，B 键购买） */
     int coins;
 } Inventory;
 

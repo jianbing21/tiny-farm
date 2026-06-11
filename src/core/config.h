@@ -27,7 +27,12 @@
 #define DAYS_PER_SEASON    28     /* 每季天数 */
 
 /* ---- 经济（模块 D）---- */
-#define PLAYER_START_COINS 50 /* 开局金币 */
+#define PLAYER_START_COINS        50 /* 开局金币 */
+#define PLAYER_START_CARROT_SEEDS 5  /* 开局胡萝卜种子 */
+
+/* ---- 出售箱（位于出生点东侧草地，目标格对准它按动作键全卖）---- */
+#define SHIPPING_BIN_COL 24
+#define SHIPPING_BIN_ROW 13
 
 /* ---- LPC 角色精灵规格（walkcycle 图集：4行x9列）---- */
 #define LPC_FRAME_SIZE      64   /* 单帧尺寸 */

@@ -21,4 +21,7 @@ const CropDef *crop_get_def(CropType type);
 /* 在指定瓦片格绘制作物的当前生长阶段（底部对齐瓦片底边） */
 void crop_draw(CropType type, int stage, int tile_col, int tile_row);
 
+/* 在屏幕矩形内等比居中绘制作物成熟形态（UI 图标用） */
+void crop_draw_icon(CropType type, Rectangle dest);
+
 #endif /* FARM_CROP_H */

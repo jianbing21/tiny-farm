@@ -47,3 +47,24 @@ void crop_draw(CropType type, int stage, int tile_col, int tile_row)
     };
     DrawTextureRec(asset_get_texture(ASSET_ID_CROPS), src, pos, WHITE);
 }
+
+void crop_draw_icon(CropType type, Rectangle dest)
+{
+    const CropAtlas      *atlas = &s_crop_atlas[type];
+    const CropAtlasStage *st    = &atlas->stages[CROP_STAGES - 1];
+
+    Rectangle src   = { (float)atlas->x, (float)st->y, TILE_SIZE, (float)st->h };
+    float     scale = dest.height / (float)st->h;
+
+    if (TILE_SIZE * scale > dest.width) {
+        scale = dest.width / (float)TILE_SIZE;
+    }
+    Rectangle out = {
+        dest.x + (dest.width - TILE_SIZE * scale) / 2.0f,
+        dest.y + (dest.height - st->h * scale) / 2.0f,
+        TILE_SIZE * scale,
+        st->h * scale,
+    };
+    DrawTexturePro(asset_get_texture(ASSET_ID_CROPS), src, out,
+                   (Vector2){ 0.0f, 0.0f }, 0.0f, WHITE);
+}

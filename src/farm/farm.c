@@ -54,8 +54,11 @@ static void try_plow(FarmTile *tile)
     tile->soil = SOIL_PLOWED;
 }
 
-static void try_plant(FarmTile *tile, CropType seed)
+static void try_plant(FarmTile *tile, Inventory *inv, CropType seed)
 {
+    if (!inventory_remove_seed(inv, seed, 1)) {
+        return; /* 没有该种子，按 B 购买 */
+    }
     tile->has_crop  = 1;
     tile->crop_type = (unsigned char)seed;
     tile->stage     = 0;
@@ -91,7 +94,7 @@ void farm_interact(FarmField *field, const TileMap *map, Inventory *inv,
             try_plow(tile); /* 仅可通行地形（非水域）允许开垦 */
         }
     } else if (!tile->has_crop) {
-        try_plant(tile, seed);
+        try_plant(tile, inv, seed);
     } else if (tile->stage >= CROP_STAGES - 1) {
         try_harvest(tile, inv);
     } else if (tile->soil == SOIL_PLOWED) {
