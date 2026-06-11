@@ -15,6 +15,7 @@
 #include "fishing/fishing.h"
 #include "gametime/gametime.h"
 #include "title/title.h"
+#include "save/save.h"
 #include "inventory/inventory.h"
 #include "shop/shop.h"
 #include "ui/ui.h"
@@ -33,6 +34,31 @@ typedef struct GameState {
 
 static GameState s_game;
 
+/* 将当前游戏状态写入存档 */
+static void do_save(void)
+{
+    SaveData d;
+    d.version       = SAVE_VERSION;
+    d.time          = s_game.time;
+    d.inventory     = s_game.inventory;
+    d.current_seed  = s_game.current_seed;
+    d.farm          = s_game.farm;
+    d.player_pos    = s_game.player.pos;
+    d.player_facing = s_game.player.facing;
+    save_write(&d);
+}
+
+/* 从 SaveData 还原游戏状态（地图重新生成，钓鱼重置） */
+static void apply_save(const SaveData *d)
+{
+    s_game.time         = d->time;
+    s_game.inventory    = d->inventory;
+    s_game.current_seed = d->current_seed;
+    s_game.farm         = d->farm;
+    s_game.player.pos   = d->player_pos;
+    s_game.player.facing = d->player_facing;
+}
+
 void game_init(void)
 {
     renderer_init();
@@ -46,16 +72,18 @@ void game_init(void)
     fishing_init(&s_game.fishing);
     s_game.current_seed = CROP_CARROT;
     s_game.in_title     = true;
+
+    title_init(save_exists());
 }
 
 /* 出售与购买的结果经 ui_show_message 反馈给玩家 */
 static void handle_sell(void)
 {
-    int gained = shop_sell_all(&s_game.inventory);
+    int  gained = shop_sell_all(&s_game.inventory);
     char text[48];
 
     if (gained > 0) {
-        snprintf(text, sizeof(text), "Sold all crops! +%d coins", gained);
+        snprintf(text, sizeof(text), "Sold all! +%d coins", gained);
     } else {
         snprintf(text, sizeof(text), "Nothing to sell");
     }
@@ -80,7 +108,14 @@ static void handle_buy_seed(void)
 static void game_update(float dt)
 {
     if (s_game.in_title) {
-        if (title_update(dt)) {
+        TitleChoice choice = title_update(dt);
+        if (choice == TITLE_CONTINUE) {
+            SaveData d;
+            if (save_read(&d)) {
+                apply_save(&d);
+            }
+            s_game.in_title = false;
+        } else if (choice == TITLE_NEW_GAME) {
             s_game.in_title = false;
         }
         return;
@@ -125,6 +160,8 @@ static void game_update(float dt)
     if (input_sleep_pressed()) {
         gametime_skip_to_next_day(&s_game.time);
         days += 1;
+        do_save();
+        ui_show_message("Saved.");
     }
     if (days > 0) {
         farm_on_day_passed(&s_game.farm, days);
