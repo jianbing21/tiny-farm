@@ -45,4 +45,12 @@
 #define LPC_ROW_DOWN        2
 #define LPC_ROW_RIGHT       3
 
+/* ---- 钓鱼（模块 E）---- */
+#define FISHING_WAIT_MIN    2.0f  /* 等待咬钩最短秒数 */
+#define FISHING_WAIT_MAX    5.0f  /* 等待咬钩最长秒数 */
+#define FISHING_BITE_WINDOW 1.5f  /* 咬钩后的收杆窗口（秒） */
+#define FISHING_REEL_TIME   0.4f  /* 收杆动画时长（秒） */
+#define FISHING_BAR_W       220   /* 进度条宽度（屏幕像素） */
+#define FISHING_BAR_H       16    /* 进度条高度（屏幕像素） */
+
 #endif /* CORE_CONFIG_H */

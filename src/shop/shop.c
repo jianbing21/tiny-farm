@@ -2,6 +2,7 @@
 
 #include "asset/asset.h"
 #include "farm/crop.h"
+#include "fishing/fishing.h"
 #include "inventory/inventory.h"
 
 /* chest.png（LPC base，2x3 格）中关盖箱所在格 */
@@ -22,9 +23,14 @@ int shop_sell_all(Inventory *inv)
 
     for (int i = 0; i < CROP_TYPE_COUNT; ++i) {
         int count = inventory_get_crop(inv, (CropType)i);
-
         if (count > 0 && inventory_remove_crop(inv, (CropType)i, count)) {
             gained += count * crop_get_def((CropType)i)->sell_price;
+        }
+    }
+    for (int i = 0; i < FISH_TYPE_COUNT; ++i) {
+        int count = inventory_get_fish(inv, (FishType)i);
+        if (count > 0 && inventory_remove_fish(inv, (FishType)i, count)) {
+            gained += count * fish_get_def((FishType)i)->sell_price;
         }
     }
     inventory_add_coins(inv, gained);

@@ -12,6 +12,7 @@
 #include "entity/player.h"
 #include "farm/farm.h"
 #include "farm/crop.h"
+#include "fishing/fishing.h"
 #include "gametime/gametime.h"
 #include "inventory/inventory.h"
 #include "shop/shop.h"
@@ -19,12 +20,13 @@
 
 /* 全局游戏状态：仅 game 模块可直接访问，其他模块经接口传参 */
 typedef struct GameState {
-    TileMap   map;
-    FarmField farm;
-    Player    player;
-    GameTime  time;
-    Inventory inventory;
-    CropType  current_seed;
+    TileMap         map;
+    FarmField       farm;
+    Player          player;
+    GameTime        time;
+    Inventory       inventory;
+    CropType        current_seed;
+    FishingContext  fishing;
 } GameState;
 
 static GameState s_game;
@@ -39,6 +41,7 @@ void game_init(void)
     player_init(&s_game.player);
     gametime_init(&s_game.time);
     inventory_init(&s_game.inventory);
+    fishing_init(&s_game.fishing);
     s_game.current_seed = CROP_CARROT;
 }
 
@@ -81,10 +84,23 @@ static void game_update(float dt)
     if (seed >= 0 && seed < CROP_TYPE_COUNT) {
         s_game.current_seed = (CropType)seed;
     }
-    if (input_action_pressed()) {
-        Vector2 target = player_get_target_point(&s_game.player);
+    bool action = input_action_pressed();
 
-        if (shop_is_bin_at(target)) {
+    if (fishing_is_active(&s_game.fishing)) {
+        const char *msg = fishing_update(&s_game.fishing, action,
+                                         dt, &s_game.inventory);
+        if (msg) {
+            ui_show_message(msg);
+        }
+    } else if (action) {
+        Vector2 target = player_get_target_point(&s_game.player);
+        int tc = (int)(target.x / TILE_SIZE);
+        int tr = (int)(target.y / TILE_SIZE);
+
+        if (map_get_tile(&s_game.map, tc, tr) == TILE_WATER) {
+            fishing_try_start(&s_game.fishing);
+            ui_show_message("Fishing...");
+        } else if (shop_is_bin_at(target)) {
             handle_sell();
         } else {
             farm_interact(&s_game.farm, &s_game.map, &s_game.inventory,
@@ -128,6 +144,7 @@ static void game_draw(void)
     player_draw(&s_game.player);
     renderer_end_world();
 
+    fishing_draw(&s_game.fishing);
     ui_draw(&s_game.time, &s_game.inventory, s_game.current_seed);
 
     renderer_end_frame();

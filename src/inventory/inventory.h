@@ -26,4 +26,9 @@ void inventory_add_coins(Inventory *inv, int amount);
 /* 金币不足时不扣除并返回 false（买种子用） */
 bool inventory_spend_coins(Inventory *inv, int amount);
 
+/* 鱼类（模块 E） */
+void inventory_add_fish(Inventory *inv, FishType type, int count);
+bool inventory_remove_fish(Inventory *inv, FishType type, int count);
+int  inventory_get_fish(const Inventory *inv, FishType type);
+
 #endif /* INVENTORY_INVENTORY_H */

@@ -8,6 +8,7 @@
 #include "core/types.h"
 #include "farm/crop.h"
 #include "farm/farm.h"
+#include "fishing/fishing.h"
 #include "gametime/gametime.h"
 #include "inventory/inventory.h"
 #include "map/map.h"
@@ -176,12 +177,47 @@ static void test_inventory(void)
     }
 }
 
+static void test_fishing(void)
+{
+    Inventory inv;
+
+    printf("[fishing: inventory]\n");
+    inventory_init(&inv);
+
+    inventory_add_fish(&inv, FISH_CRUCIAN, 3);
+    CHECK(inventory_get_fish(&inv, FISH_CRUCIAN) == 3);
+    CHECK(inventory_remove_fish(&inv, FISH_CRUCIAN, 2) == true);
+    CHECK(inventory_remove_fish(&inv, FISH_CRUCIAN, 2) == false); /* 只剩 1 条 */
+    CHECK(inventory_get_fish(&inv, FISH_CRUCIAN) == 1);
+
+    printf("[fishing: fish def table]\n");
+    for (int i = 0; i < FISH_TYPE_COUNT; ++i) {
+        const FishDef *def = fish_get_def((FishType)i);
+        CHECK(def->name != NULL);
+        CHECK(def->sell_price >= 0);   /* 破靴子售价为 0，合法 */
+        CHECK(def->weight > 0);
+    }
+
+    printf("[fishing: sell through shipping bin]\n");
+    inventory_add_fish(&inv, FISH_CARP, 2);
+    int baseline = inv.coins;
+    int expected = 1 * fish_get_def(FISH_CRUCIAN)->sell_price
+                 + 2 * fish_get_def(FISH_CARP)->sell_price;
+    int gained   = shop_sell_all(&inv);
+    CHECK(gained   == expected);
+    CHECK(inv.coins == baseline + gained);
+    CHECK(inventory_get_fish(&inv, FISH_CRUCIAN) == 0);
+    CHECK(inventory_get_fish(&inv, FISH_CARP)    == 0);
+    CHECK(shop_sell_all(&inv) == 0); /* 再卖一次应得 0 */
+}
+
 int main(void)
 {
     test_gametime();
     test_farm_cycle();
     test_inventory();
     test_shop();
+    test_fishing();
 
     printf(s_failed ? "\nRESULT: FAILED\n" : "\nRESULT: ALL PASSED\n");
     return s_failed;

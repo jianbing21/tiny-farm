@@ -5,6 +5,7 @@
 
 #include "raylib.h"
 #include "farm/crop.h"
+#include "fishing/fishing.h"
 #include "gametime/gametime.h"
 #include "inventory/inventory.h"
 
@@ -18,7 +19,7 @@
 #define PANEL_X      8
 #define PANEL_Y      8
 #define PANEL_W      252
-#define PANEL_H      88
+#define PANEL_H      112
 #define PANEL_PAD    10
 #define PANEL_LINE_H 24
 
@@ -83,6 +84,13 @@ static void draw_info_panel(const GameTime *time, const Inventory *inv)
              inventory_get_crop(inv, CROP_TOMATO),
              inventory_get_crop(inv, CROP_CORN));
     DrawText(text, x, y + PANEL_LINE_H * 2, UI_FONT_SIZE, LIGHTGRAY);
+
+    snprintf(text, sizeof(text), "Fish Cr:%d Ca:%d Ba:%d Bo:%d",
+             inventory_get_fish(inv, FISH_CRUCIAN),
+             inventory_get_fish(inv, FISH_CARP),
+             inventory_get_fish(inv, FISH_BASS),
+             inventory_get_fish(inv, FISH_BOOT));
+    DrawText(text, x, y + PANEL_LINE_H * 3, UI_FONT_SIZE, SKYBLUE);
 }
 
 static void draw_seed_bar(const Inventory *inv, CropType current_seed)

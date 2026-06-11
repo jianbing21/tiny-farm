@@ -95,10 +95,20 @@ typedef struct GameTime {
     float day_timer; /* 当天已流逝的实时秒，0..DAY_LENGTH_SECONDS */
 } GameTime;
 
-/* ---- 背包与经济（模块 D，由 inventory 模块操作）---- */
+/* ---- 钓鱼（模块 E，由 fishing 模块操作）---- */
+typedef enum FishType {
+    FISH_CRUCIAN = 0, /* 鲫鱼（普通）  */
+    FISH_CARP,        /* 鲤鱼（中等）  */
+    FISH_BASS,        /* 鲈鱼（稀有）  */
+    FISH_BOOT,        /* 破靴子（趣味）*/
+    FISH_TYPE_COUNT
+} FishType;
+
+/* ---- 背包与经济（模块 D/E，由 inventory 模块操作）---- */
 typedef struct Inventory {
     int crops[CROP_TYPE_COUNT]; /* 各作物持有数量 */
     int seeds[CROP_TYPE_COUNT]; /* 各种子持有数量（播种消耗，B 键购买） */
+    int fish[FISH_TYPE_COUNT];  /* 各鱼类持有数量（模块 E）*/
     int coins;
 } Inventory;
 

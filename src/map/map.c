@@ -55,6 +55,14 @@ void map_draw(const TileMap *map)
     }
 }
 
+TileType map_get_tile(const TileMap *map, int col, int row)
+{
+    if (col < 0 || col >= map->cols || row < 0 || row >= map->rows) {
+        return TILE_GRASS;
+    }
+    return (TileType)map->tiles[row][col];
+}
+
 bool map_is_walkable(const TileMap *map, Vector2 world_pos)
 {
     int c = (int)(world_pos.x / TILE_SIZE);
