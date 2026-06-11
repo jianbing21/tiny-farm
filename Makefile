@@ -37,9 +37,18 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 run: all
 	./$(TARGET)
 
+# 逻辑层单元测试（不开窗口），改动 farm/gametime/inventory 后必跑
+TEST_TARGET := $(BUILD_DIR)/test_logic.exe
+
+test: $(TEST_TARGET)
+	./$(TEST_TARGET)
+
+$(TEST_TARGET): tests/test_logic.c $(filter-out $(BUILD_DIR)/main.o,$(OBJS))
+	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+
 clean:
 	rm -rf $(BUILD_DIR)
 
 -include $(DEPS)
 
-.PHONY: all run clean
+.PHONY: all run test clean

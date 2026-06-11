@@ -19,9 +19,9 @@ typedef struct CropAtlas {
 
 /* 平衡基准：周期越长收益越高（种子价 < 总收益，保证回本） */
 static const CropDef s_crop_defs[CROP_TYPE_COUNT] = {
-    [CROP_CARROT] = { "Carrot", 10.0f, 1, 12, 5  },
-    [CROP_TOMATO] = { "Tomato", 20.0f, 2, 30, 12 },
-    [CROP_CORN]   = { "Corn",   30.0f, 3, 55, 20 },
+    [CROP_CARROT] = { "Carrot", 1, 12, 5  },
+    [CROP_TOMATO] = { "Tomato", 2, 30, 12 },
+    [CROP_CORN]   = { "Corn",   3, 55, 20 },
 };
 
 static const CropAtlas s_crop_atlas[CROP_TYPE_COUNT] = {

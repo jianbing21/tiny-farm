@@ -10,11 +10,10 @@
 
 /* 作物属性（只读定义表条目） */
 typedef struct CropDef {
-    const char *name;          /* 英文名（默认字体不支持中文） */
-    float       stage_seconds; /* 每个生长阶段所需时间（秒）；模块 C 改为按天后删除 */
-    int         stage_days;    /* 每个生长阶段所需天数（模块 C 启用） */
-    int         sell_price;    /* 单个收获物售价（模块 D 启用） */
-    int         seed_price;    /* 一份种子买价（模块 D 启用） */
+    const char *name;       /* 英文名（默认字体不支持中文） */
+    int         stage_days; /* 每个生长阶段所需天数 */
+    int         sell_price; /* 单个收获物售价 */
+    int         seed_price; /* 一份种子买价（模块 D 买种子时启用） */
 } CropDef;
 
 const CropDef *crop_get_def(CropType type);

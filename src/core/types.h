@@ -74,7 +74,7 @@ typedef struct FarmTile {
     unsigned char has_crop;  /* 0/1 */
     unsigned char crop_type; /* CropType */
     unsigned char stage;     /* 0..CROP_STAGES-1，最后一阶段为成熟 */
-    float         growth;    /* 当前阶段已累计的生长时间（秒） */
+    unsigned char growth;    /* 当前阶段已累计的生长天数 */
 } FarmTile;
 
 typedef struct FarmField {

@@ -12,6 +12,7 @@
 export PATH="/d/vibe_coding__tiny-farm/tools/w64devkit/bin:$PATH"
 cd /d/vibe_coding__tiny-farm/tiny-farm
 make && make run   # 要求零警告；run 必须从项目根（assets/ 相对路径）
+make test          # 逻辑单元测试，改 farm/gametime/inventory 后必跑
 ```
 
 ## 项目原则（用户铁律）

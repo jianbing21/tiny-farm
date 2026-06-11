@@ -1,7 +1,5 @@
 #include "core/game.h"
 
-#include <stdio.h>
-
 #include "raylib.h"
 #include "core/types.h"
 #include "asset/asset.h"
@@ -11,13 +9,17 @@
 #include "map/map.h"
 #include "entity/player.h"
 #include "farm/farm.h"
-#include "farm/crop.h"
+#include "gametime/gametime.h"
+#include "inventory/inventory.h"
+#include "ui/ui.h"
 
 /* 全局游戏状态：仅 game 模块可直接访问，其他模块经接口传参 */
 typedef struct GameState {
     TileMap   map;
     FarmField farm;
     Player    player;
+    GameTime  time;
+    Inventory inventory;
     CropType  current_seed;
 } GameState;
 
@@ -27,9 +29,12 @@ void game_init(void)
 {
     renderer_init();
     asset_load_all();
+    ui_init();
     map_init(&s_game.map);
     farm_init(&s_game.farm);
     player_init(&s_game.player);
+    gametime_init(&s_game.time);
+    inventory_init(&s_game.inventory);
     s_game.current_seed = CROP_CARROT;
 }
 
@@ -44,11 +49,19 @@ static void game_update(float dt)
         s_game.current_seed = (CropType)seed;
     }
     if (input_action_pressed()) {
-        farm_interact(&s_game.farm, &s_game.map,
+        farm_interact(&s_game.farm, &s_game.map, &s_game.inventory,
                       player_get_target_point(&s_game.player),
                       s_game.current_seed);
     }
-    farm_update(&s_game.farm, dt);
+
+    int days = gametime_update(&s_game.time, dt);
+    if (input_sleep_pressed()) {
+        gametime_skip_to_next_day(&s_game.time);
+        days += 1;
+    }
+    if (days > 0) {
+        farm_on_day_passed(&s_game.farm, days);
+    }
 }
 
 static void draw_target_highlight(void)
@@ -59,24 +72,6 @@ static void draw_target_highlight(void)
 
     DrawRectangleLines(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE,
                        Fade(RAYWHITE, 0.6f));
-}
-
-/* 临时 HUD：模块 D（UI 系统）就绪后迁移 */
-static void draw_debug_hud(void)
-{
-    char text[128];
-
-    snprintf(text, sizeof(text), "Seed [1-3]: %s",
-             crop_get_def(s_game.current_seed)->name);
-    DrawText(text, 10, 34, 20, RAYWHITE);
-
-    snprintf(text, sizeof(text), "Harvest  Carrot:%d  Tomato:%d  Corn:%d",
-             farm_get_harvest_count(CROP_CARROT),
-             farm_get_harvest_count(CROP_TOMATO),
-             farm_get_harvest_count(CROP_CORN));
-    DrawText(text, 10, 58, 20, RAYWHITE);
-
-    DrawFPS(10, 10);
 }
 
 static void game_draw(void)
@@ -90,7 +85,7 @@ static void game_draw(void)
     player_draw(&s_game.player);
     renderer_end_world();
 
-    draw_debug_hud();
+    ui_draw(&s_game.time, &s_game.inventory, s_game.current_seed);
 
     renderer_end_frame();
 }
@@ -105,6 +100,7 @@ void game_run(void)
 
 void game_shutdown(void)
 {
+    ui_shutdown();
     asset_unload_all();
     renderer_shutdown();
 }

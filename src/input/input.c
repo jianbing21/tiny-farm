@@ -38,6 +38,11 @@ int input_get_seed_selection(void)
     return -1;
 }
 
+bool input_sleep_pressed(void)
+{
+    return IsKeyPressed(KEY_K);
+}
+
 bool input_should_quit(void)
 {
     return WindowShouldClose() || IsKeyPressed(KEY_ESCAPE);

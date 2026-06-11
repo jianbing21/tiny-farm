@@ -7,10 +7,12 @@
 
 - ✅ 模块 A：素材接入（瓦片地图 + LPC 玩家行走动画），commit `e20baf3`
 - ✅ 模块 B：农耕循环（锄/种/浇/收 + 三作物），commit `dfbe1b5`
-- ✅ 模块 C/D 底层骨架：`gametime/`、`inventory/`、`ui/` 已实现并可编译，
-  但**尚未接入 game.c**（游戏行为与模块 B 完成时一致）
-- ⬜ 模块 C：游戏时间接入（本文档 §3）
-- ⬜ 模块 D：UI 与经济（本文档 §4）
+- ✅ 模块 C：游戏时间**已全部完成并接入**——按天生长（浇水后跨天进阶）、
+  四季显示、K 键睡觉跳天；用户已确认一天=120秒、要睡觉键
+- ✅ 模块 D 技术部分：收获进背包（farm 的 s_harvest 已删除）、金币、
+  ui_draw 文本 HUD 已替换 debug HUD；`make test` 逻辑回归 38 项全过
+- ⬜ 模块 D 剩余：**出售 / 买种子 / 图形化 UI**（本文档 §4，
+  开工前先问用户 §4.1 的方向问题）
 
 ## 1. 环境与构建（每次会话必读）
 
@@ -20,6 +22,8 @@ export PATH="/d/vibe_coding__tiny-farm/tools/w64devkit/bin:$PATH"
 cd /d/vibe_coding__tiny-farm/tiny-farm
 make        # 增量编译，要求零警告（-Wall -Wextra）
 make run    # 从项目根运行（assets/ 为相对路径，不要 cd build 后运行）
+make test   # 逻辑层单元测试（tests/test_logic.c，不开窗口）——
+            # 改动 farm/gametime/inventory 后必跑，新逻辑要补测试用例
 make clean
 ```
 
@@ -51,56 +55,19 @@ src/
 用户工作方式要求：**游戏方向类选择必须先问用户**（用 AskUserQuestion）；
 技术实现自行决定；按模块推进，**每完成一个模块要向用户汇报**。
 
-## 3. 模块 C：游戏时间（预计改动 ~6 个文件）
+## 3. 模块 C：游戏时间（✅ 已完成）
 
-目标：作物从"实时秒生长"改为"按天生长"——浇水后过夜（跨天）进阶一个阶段。
+已实现：按天生长（`farm_on_day_passed`，浇水且未成熟才长，进阶回干）、
+四季（28 天/季）、K 键睡觉跳天、HUD 显示 `Day N (Season D)`。
+用户已确认的方向决策：一天 = 120 秒；要睡觉键（K）。
+**遗留给后续模块的扩展点**：昼夜画面变化（gametime_get_hour 已备好，留给
+天气系统）；冬季禁种（留待用户提出）。
 
-底层已就绪：`gametime/gametime.{h,c}` 完整实现（推进/季节/跳天/时刻），
-`GameTime`/`Season` 在 types.h，`DAY_LENGTH_SECONDS=120`/`DAYS_PER_SEASON=28`
-在 config.h，`CropDef.stage_days`（1/2/3 天）已填好。
+## 4. 模块 D：UI 与经济（剩余：出售/买种子/图形化 UI）
 
-### 3.1 先问用户的方向问题（AskUserQuestion）
-
-1. 一个游戏日的实际时长（默认 120 秒，胡萝卜约 6 分钟成熟）是否合适？
-2. 是否需要"睡觉/跳过当天"按键（gametime_skip_to_next_day 已备好）？
-3. 是否要昼夜画面变化（傍晚变暗）？建议本期不做、留到天气系统。
-4. 冬季是否禁止种植/生长？建议本期不做差异，先把季节显示出来。
-
-### 3.2 实施步骤
-
-1. **game.c**：`GameState` 增加 `GameTime time;`；`game_init` 调 `gametime_init`；
-   `game_update` 中：
-   ```c
-   int days = gametime_update(&s_game.time, dt);
-   if (days > 0) farm_on_day_passed(&s_game.farm, days);
-   ```
-   并删除原 `farm_update(&s_game.farm, dt);` 调用。
-2. **farm.c/h**：`farm_update(field, dt)` 改名为
-   `void farm_on_day_passed(FarmField *field, int days);`
-   逻辑：浇水且未成熟的格子 `growth += days`，达到
-   `crop_get_def(type)->stage_days` 则 `stage+1, growth=0, soil=SOIL_PLOWED`。
-   `FarmTile.growth` 语义从"秒"改为"已生长天数"（types.h 注释同步改）。
-   同步更新 farm.h 顶部注释（删除"实时秒"段落）。
-3. **crop.c/h**：删除 `CropDef.stage_seconds` 字段及定义表中对应列。
-4. **HUD**：game.c 把 `draw_debug_hud` 中第一行换为显示
-   `Day %d (%s %d)`（可直接抄 ui.c 的写法），或者提前接入 `ui_draw`
-   （需同时接入 Inventory，见 §4.2 第 1 步；二选一，推荐先简单改文本，
-   模块 D 时再统一换 ui_draw）。
-5. 若用户要跳天键：input 模块加 `bool input_sleep_pressed(void);`（建议 K 键），
-   game.c 按下时 `gametime_skip_to_next_day` + `farm_on_day_passed(field, 1)`。
-
-### 3.3 验收标准
-
-- `make` 零警告；运行后 HUD 显示天数且 120 秒后 Day+1。
-- 种胡萝卜→浇水→等跨天→进阶且土壤回干；不浇水跨天不生长。
-- 三作物成熟所需天数 = stage_days × 3（胡萝卜 3 天、番茄 6 天、玉米 9 天）。
-- 完成后：commit（中文 `feat:` 风格）、向用户汇报、更新 docs/HANDOFF.md §0。
-
-## 4. 模块 D：UI 与经济（预计改动 ~7 个文件）
-
-目标：收获进背包、出售换金币、买种子（可选）、HUD 图形化（可选）。
-底层已就绪：`inventory/`（含金币、PLAYER_START_COINS=50）、
-`CropDef.sell_price/seed_price`（12/30/55 卖、5/12/20 买）、`ui/`（文本版 HUD）。
+✅ 已完成的技术部分：收获经 `farm_interact(..., Inventory *inv, ...)` 进背包；
+金币（PLAYER_START_COINS=50）；`ui_draw` 文本 HUD（日期/金币/种子/背包）。
+价格数据已备好：`CropDef.sell_price/seed_price`（卖 12/30/55，买 5/12/20）。
 
 ### 4.1 先问用户的方向问题（AskUserQuestion）
 
@@ -113,39 +80,34 @@ src/
 
 ### 4.2 实施步骤
 
-1. **收获迁移背包**：`farm_interact` 增加参数 `Inventory *inv`；
-   `try_harvest` 改调 `inventory_add_crop(inv, type, 1)`；
-   删除 farm.c 的 `s_harvest[]` 与 `farm_get_harvest_count`（farm.h 同步）；
-   game.c：`GameState` 增加 `Inventory inventory;`，`game_init` 调
-   `inventory_init`，交互调用处传 `&s_game.inventory`。
-2. **接入 ui_draw**：game.c 删除 `draw_debug_hud`，`game_init/shutdown` 调
-   `ui_init/ui_shutdown`，`game_draw` 在 `renderer_end_world()` 之后调
-   `ui_draw(&s_game.time, &s_game.inventory, s_game.current_seed)`。
-3. **出售**（按用户所选方式）：金币结算统一为
+1. **出售**（按用户所选方式）：金币结算统一为
    `inventory_remove_crop + inventory_add_coins(n * crop_get_def(t)->sell_price)`。
    出售箱方案：types.h 不需要新结构，map 上定一个箱子格（先用常量坐标），
    farm_interact 之前判断目标格是否箱子。
-4. **买种子**（若做）：`inventory_spend_coins(inv, seed_price)`，
+2. **买种子**（若做）：`inventory_spend_coins(inv, seed_price)`，
    播种前校验；UI 显示种子持有数。
-5. **图形化 UI**（若用户选图标方案）：素材从 `sucai/farm/` 复制到
+3. **图形化 UI**（若用户选图标方案）：素材从 `sucai/farm/` 复制到
    `assets/ui/`（路径加进 asset_paths.h + AssetId），用 DrawTextureEx 缩放绘制。
    注意 `sucai/` 素材来源/许可未考证，发布前需确认（LPC 素材已有 CREDITS 文件）。
 
 ### 4.3 验收标准
 
-- 收获进背包（HUD 数量增加）；出售后背包清空、金币按价目增加；
-  （若做）买种子扣金币、金币不足拒绝。
-- `make` 零警告；commit + 向用户汇报 + 更新本文档 §0。
+- 出售后背包清空、金币按价目增加；（若做）买种子扣金币、金币不足拒绝。
+- `make` 零警告；`make test` 全过且为出售/买种子补测试用例；
+  commit + 向用户汇报 + 更新本文档 §0。
 
 ## 5. 测试与截图验证方法
 
-用户通常自己开 `make run` 玩。需要自动验证时（PowerShell，从 Bash 写 .ps1 再执行，
+**首选 `make test`**：纯逻辑改动用单元测试验证，新逻辑补用例即可，
+不要依赖模拟按键。需要视觉验证时（PowerShell，从 Bash 写 .ps1 再执行，
 不要内联——Git Bash 会吞 `$_`）：
 
 - 截图：`System.Drawing` + `CopyFromScreen`；VirtualScreen 返回**逻辑像素**
   （150% DPI 下 1707×1067）。游戏窗口约在 (70,70)，玩家约在屏幕 (880,650)。
 - 模拟按键：`SendKeys` **不支持** `{a down}` 按住语法；窗口需先
-  `SetForegroundWindow`，且开头几个按键可能因焦点延迟丢失——重要按键发两遍。
+  `SetForegroundWindow`，但 Windows 可能拒绝后台进程抢焦点导致按键
+  全部落到用户当前窗口（2026-06-11 实测发生过，还会干扰用户打字）——
+  所以逻辑验证一律走 `make test`，按键模拟只在用户知情时使用。
 - 像素核对：截图后用 NearestNeighbor 放大裁剪 + 32px 红色网格线标注。
 
 ## 6. 后续路线（用户已确认的方向）
