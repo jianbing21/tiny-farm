@@ -14,6 +14,7 @@
 #include "farm/crop.h"
 #include "fishing/fishing.h"
 #include "gametime/gametime.h"
+#include "title/title.h"
 #include "inventory/inventory.h"
 #include "shop/shop.h"
 #include "ui/ui.h"
@@ -27,6 +28,7 @@ typedef struct GameState {
     Inventory       inventory;
     CropType        current_seed;
     FishingContext  fishing;
+    bool            in_title;
 } GameState;
 
 static GameState s_game;
@@ -43,6 +45,7 @@ void game_init(void)
     inventory_init(&s_game.inventory);
     fishing_init(&s_game.fishing);
     s_game.current_seed = CROP_CARROT;
+    s_game.in_title     = true;
 }
 
 /* 出售与购买的结果经 ui_show_message 反馈给玩家 */
@@ -76,6 +79,13 @@ static void handle_buy_seed(void)
 
 static void game_update(float dt)
 {
+    if (s_game.in_title) {
+        if (title_update(dt)) {
+            s_game.in_title = false;
+        }
+        return;
+    }
+
     input_update();
     player_update(&s_game.player, &s_game.map, dt);
     camera_follow(s_game.player.pos, dt);
@@ -135,6 +145,12 @@ static void draw_target_highlight(void)
 static void game_draw(void)
 {
     renderer_begin_frame();
+
+    if (s_game.in_title) {
+        title_draw();
+        renderer_end_frame();
+        return;
+    }
 
     renderer_begin_world();
     map_draw(&s_game.map);
