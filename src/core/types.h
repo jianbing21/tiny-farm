@@ -81,4 +81,24 @@ typedef struct FarmField {
     FarmTile tiles[MAP_ROWS][MAP_COLS];
 } FarmField;
 
+/* ---- 游戏时间（模块 C，由 gametime 模块操作）---- */
+typedef enum Season {
+    SEASON_SPRING = 0,
+    SEASON_SUMMER,
+    SEASON_AUTUMN,
+    SEASON_WINTER,
+    SEASON_COUNT
+} Season;
+
+typedef struct GameTime {
+    int   day;       /* 总天数，从 1 开始 */
+    float day_timer; /* 当天已流逝的实时秒，0..DAY_LENGTH_SECONDS */
+} GameTime;
+
+/* ---- 背包与经济（模块 D，由 inventory 模块操作）---- */
+typedef struct Inventory {
+    int crops[CROP_TYPE_COUNT]; /* 各作物持有数量 */
+    int coins;
+} Inventory;
+
 #endif /* CORE_TYPES_H */

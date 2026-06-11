@@ -1,0 +1,42 @@
+#include "inventory/inventory.h"
+
+void inventory_init(Inventory *inv)
+{
+    for (int i = 0; i < CROP_TYPE_COUNT; ++i) {
+        inv->crops[i] = 0;
+    }
+    inv->coins = PLAYER_START_COINS;
+}
+
+void inventory_add_crop(Inventory *inv, CropType type, int count)
+{
+    inv->crops[type] += count;
+}
+
+bool inventory_remove_crop(Inventory *inv, CropType type, int count)
+{
+    if (inv->crops[type] < count) {
+        return false;
+    }
+    inv->crops[type] -= count;
+    return true;
+}
+
+int inventory_get_crop(const Inventory *inv, CropType type)
+{
+    return inv->crops[type];
+}
+
+void inventory_add_coins(Inventory *inv, int amount)
+{
+    inv->coins += amount;
+}
+
+bool inventory_spend_coins(Inventory *inv, int amount)
+{
+    if (inv->coins < amount) {
+        return false;
+    }
+    inv->coins -= amount;
+    return true;
+}

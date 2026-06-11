@@ -22,6 +22,13 @@
 /* ---- 玩家 ---- */
 #define PLAYER_MOVE_SPEED 140.0f /* 移动速度（世界像素/秒） */
 
+/* ---- 游戏时间（模块 C）---- */
+#define DAY_LENGTH_SECONDS 120.0f /* 一个游戏日的实时秒数 */
+#define DAYS_PER_SEASON    28     /* 每季天数 */
+
+/* ---- 经济（模块 D）---- */
+#define PLAYER_START_COINS 50 /* 开局金币 */
+
 /* ---- LPC 角色精灵规格（walkcycle 图集：4行x9列）---- */
 #define LPC_FRAME_SIZE      64   /* 单帧尺寸 */
 #define LPC_IDLE_FRAME      0    /* 第0列为站立帧 */
